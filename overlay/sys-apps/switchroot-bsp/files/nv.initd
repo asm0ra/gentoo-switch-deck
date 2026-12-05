@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# switchroot/NVIDIA: framebuffer, governor, nvpmodel.conf symlink, read-ahead (instead of nvfb/nv.service)
+description="NVIDIA L4T board init (switchroot)"
+depend() {
+	need localmount udev
+	before display-manager xdm nvpmodel
+}
+start() {
+	ebegin "Running NVIDIA L4T init"
+	[ -x /etc/systemd/nvfb-early.sh ] && /etc/systemd/nvfb-early.sh >/dev/null 2>&1
+	[ -x /etc/systemd/nvfb.sh ] && /etc/systemd/nvfb.sh >/dev/null 2>&1
+	/bin/bash /etc/systemd/nv.sh >/var/log/nv-init.log 2>&1
+	eend 0
+}

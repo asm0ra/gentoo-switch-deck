@@ -1,0 +1,5 @@
+config.sh
+out/
+*.tar.zst
+*.tar.zst.sha256
+__pycache__/

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Weekly TRIM of the SD card. Runs as a service (OpenRC fstrim-weekly): the Switch sleeps more often than it reboots,
+# so it checks hourly against a timestamp, not only at boot.
+S=/var/lib/misc/fstrim.stamp
+while :; do
+	if [ ! -e "$S" ] || [ $(( $(date +%s) - $(stat -c %Y "$S") )) -gt 604800 ]; then
+		sleep 300
+		if nice -n 19 ionice -c3 fstrim -v / >> /var/log/fstrim.log 2>&1; then
+			mkdir -p "${S%/*}"; touch "$S"
+		fi
+	fi
+	sleep 3600
+done

@@ -1,0 +1,30 @@
+#!/bin/sh
+# Switch power profile (nvpmodel), OpenRC service switch-power-profile:
+#   game running (Steam: reaper SteamLaunch; Minecraft: java with net.minecraft) → Console (0): CPU 1963 MHz, GPU 844 MHz;
+#   on charger                                                              → Console (0);
+#   on battery, no game                                                     → Handheld (1): CPU 1581 MHz, GPU 537 MHz.
+cur=""
+while :; do
+	ac=0
+	for s in /sys/class/power_supply/*/online; do
+		[ -r "$s" ] && read -r v < "$s" && [ "$v" = 1 ] && ac=1
+	done
+	game=0
+	for p in /proc/[0-9]*; do
+		read -r c < "$p/comm" 2>/dev/null || continue
+		case "$c" in
+		reaper) tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -q "SteamLaunch AppId=" && game=1 ;;
+		java)   tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -q "net.minecraft" && game=1 ;;
+		esac
+		[ "$game" = 1 ] && break
+	done
+	want=1
+	if [ "$ac" = 1 ] || [ "$game" = 1 ]; then want=0; fi
+	if [ "$want" != "$cur" ]; then
+		if timeout 15 /usr/sbin/nvpmodel -m "$want" >/dev/null 2>&1; then
+			cur=$want
+			logger -t switch-power-profile "nvpmodel -m $want (ac=$ac game=$game)"
+		fi
+	fi
+	sleep 5
+done

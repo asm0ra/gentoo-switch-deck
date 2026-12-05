@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+# Joy-Con on Switch (like on Steam Deck):
+#   «+» (BTN_START)                    - show/hide the Onboard on-screen keyboard;
+#   «−» (BTN_SELECT) short press        - toggle Joy-Con mode: gamepad <-> mouse (xinput, with an on-screen hint);
+#   «−» + «+» together 1.5 s (BTN_SELECT) - force-close a hung game (Wine/Proton: *.exe, wineserver, reaper);
+#   while a game is running (Steam: reaper SteamLaunch, Minecraft: java net.minecraft), "Joy-Con as mouse" (X joystick driver
+#   from switchroot) is turned off via xinput and back on after the game; manually via "−" (Capture no longer touches the mouse).
+# Reads all input devices accessible to the user with "Joy-Con" in the name (a pair on the rails = "Combined Joy-Cons",
+# over Bluetooth: left and right separately), and picks up connect/disconnect. No dependencies (stdlib only).
+import os, select, struct, subprocess, time
+
+EV_KEY, BTN_SELECT, BTN_START = 1, 314, 315
+FMT = "qqHHi"                      # struct input_event on aarch64 (timeval 2x64 bits)
+SZ = struct.calcsize(FMT)
+HOLD = 1.5
+
+def joycons():
+    devs, name = {}, None
+    try:
+        for line in open("/proc/bus/input/devices"):
+            if line.startswith("N: Name="):
+                name = line.split("=", 1)[1].strip().strip('"')
+            elif line.startswith("H: Handlers=") and name and "Joy-Con" in name:
+                for h in line.split("=", 1)[1].split():
+                    if h.startswith("event"):
+                        devs["/dev/input/" + h] = name
+    except OSError:
+        pass
+    return devs
+
+def toggle_osk():
+    subprocess.run(["dbus-send", "--session", "--type=method_call", "--dest=org.onboard.Onboard",
+                    "/org/onboard/Onboard/Keyboard", "org.onboard.Onboard.Keyboard.ToggleVisible"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def force_quit_game():
+    victims = []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            comm = open("/proc/%s/comm" % pid).read().strip()
+        except OSError:
+            continue
+        if comm.endswith(".exe") or comm in ("wineserver", "reaper") or comm.startswith("pv-"):
+            victims.append(int(pid))
+    for sig in (15, 9):
+        for pid in victims:
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        time.sleep(3)
+    subprocess.run(["notify-send", "-a", "Switch", "-i", "process-stop", "Game closed", "Forced: − + +"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def game_running():
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            comm = open("/proc/%s/comm" % pid).read().strip()
+            if comm not in ("reaper", "java"):
+                continue
+            cmd = open("/proc/%s/cmdline" % pid, "rb").read().replace(b"\0", b" ")
+        except OSError:
+            continue
+        if (comm == "reaper" and b"SteamLaunch AppId=" in cmd) or (comm == "java" and b"net.minecraft" in cmd):
+            return True
+    return False
+
+mouse_on = True
+
+def notify(text):
+    subprocess.Popen(["kdialog", "--title", "Joy-Con", "--passivepopup", text, "2"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def joycon_mouse(enable):
+    global mouse_on
+    mouse_on = enable
+    # all X joystick driver devices for Joy-Con/Pro Controller (main and "(keys)")
+    try:
+        out = subprocess.run(["xinput", "list"], capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        return
+    for line in out.splitlines():
+        if ("Joy-Con" in line or "Pro Controller" in line) and "id=" in line:
+            dev = line.split("id=")[1].split()[0]
+            subprocess.run(["xinput", "enable" if enable else "disable", dev],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+open_fds, held, combo_since, combo_done, last_toggle = {}, set(), None, False, 0.0
+in_game, next_game_check = False, 0.0
+select_down_at, select_combo = None, False
+while True:
+    want = joycons()
+    for path in list(open_fds):
+        if path not in want:
+            os.close(open_fds.pop(path))
+    for path in want:
+        if path not in open_fds:
+            try:
+                open_fds[path] = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                pass                # no permission (device held by joycond), skip
+    fds = {fd: p for p, fd in open_fds.items()}
+    try:
+        ready, _, _ = select.select(list(fds), [], [], 0.25 if combo_since else 3.0)
+    except (OSError, ValueError):
+        ready = []
+    for fd in ready:
+        try:
+            data = os.read(fd, SZ * 64)
+        except OSError:
+            os.close(fd); open_fds.pop(fds[fd], None); continue
+        for i in range(0, len(data) - SZ + 1, SZ):
+            _, _, typ, code, val = struct.unpack(FMT, data[i:i + SZ])
+            if typ != EV_KEY or code not in (BTN_SELECT, BTN_START):
+                continue
+            if code == BTN_SELECT and val == 1:
+                select_down_at, select_combo = time.monotonic(), False
+            if code == BTN_START and val == 1 and BTN_SELECT in held:
+                select_combo = True
+            if code == BTN_SELECT and val == 0 and select_down_at is not None:
+                if not select_combo and time.monotonic() - select_down_at < 1.0:
+                    joycon_mouse(not mouse_on)
+                    notify("Mode: mouse" if mouse_on else "Mode: gamepad")
+                select_down_at = None
+            if val == 1:
+                held.add(code)
+                if code == BTN_START and BTN_SELECT not in held and time.monotonic() - last_toggle > 0.3:
+                    last_toggle = time.monotonic()
+                    toggle_osk()
+            elif val == 0:
+                held.discard(code)
+    if time.monotonic() >= next_game_check:
+        next_game_check = time.monotonic() + 3.0
+        g = game_running()
+        if g != in_game:
+            in_game = g
+            joycon_mouse(not g)     # game running: mouse off; game exited: mouse on
+    if {BTN_SELECT, BTN_START} <= held:
+        if combo_since is None:
+            combo_since, combo_done = time.monotonic(), False
+        elif not combo_done and time.monotonic() - combo_since >= HOLD:
+            combo_done = True
+            force_quit_game()
+    else:
+        combo_since = None

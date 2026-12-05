@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# NVIDIA power hinting (like nvphs.service from nvidia-l4t-init). Without the directories from nvphsd_setup.sh
+# the daemon silently exits with code 0, and OpenRC showed "crashed".
+description="NVIDIA power hinting service"
+command=/usr/sbin/nvphsd
+command_background=yes
+pidfile=/run/nvphsd.pid
+depend() {
+	after nv nvpmodel
+}
+start_pre() {
+	checkpath -d -m 0775 /run/nvphs /run/nvphs/properties /var/lib/nvphs
+	local tz
+	for tz in /sys/class/thermal/thermal_zone*; do
+		chmod 0444 $tz/type $tz/temp 2>/dev/null
+		chmod 0664 $tz/trip_point_*_temp $tz/trip_point_*_hyst 2>/dev/null
+	done
+	return 0
+}

@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+# Bluetooth BCM4356: firmware patch upload over UART (brcm_patchram_plus holds the line while running)
+description="NVIDIA/Broadcom Bluetooth firmware loader"
+command=/etc/systemd/nvwifibt.sh
+command_background=yes
+pidfile=/run/nvwifibt.pid
+depend() {
+	need localmount
+	before bluetooth
+}
+start_pre() {
+	/etc/systemd/nvwifibt-pre.sh
+}

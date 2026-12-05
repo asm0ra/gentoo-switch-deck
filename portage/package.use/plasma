@@ -1,0 +1,11 @@
+kde-plasma/plasma-meta -webengine -crash-handler -thunderbolt -wacom -crypt -backup flatpak
+media-video/ffmpeg v4l
+>=media-video/ffmpeg-8.1.3-r1 vaapi
+media-video/ffmpeg-compat:6 v4l
+sys-libs/switch-l4t-configs alsa -X dock-handler -brcm
+media-libs/libv4l utils
+# the Onboard on-screen keyboard sees Qt/Plasma input fields only via AT-SPI
+dev-qt/qtbase accessibility
+dev-qt/qtdeclarative accessibility
+kde-plasma/kwin accessibility
+kde-plasma/kwin-x11 accessibility

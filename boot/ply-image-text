@@ -1,0 +1,15 @@
+#!/bin/sh
+# Gentoo/Switch: instead of switchroot images (ply-image), prints text lines on the console so boot progress is visible.
+case "$1" in
+	*logo.png)          m="initramfs started" ;;
+	*logo_checking.png) m="checking root filesystem..." ;;
+	*logo_mounted.png)  m="root filesystem mounted" ;;
+	*logo_resize.png)   m="resizing root filesystem..." ;;
+	*logo_update.png)   m="updating boot files..." ;;
+	*logo_booting.png)  m="starting Gentoo (OpenRC)..." ;;
+	*fatal.png)         m="FATAL: boot failed (hold VOL+ for debug shell)" ;;
+	*debug.png)         m="debug shell" ;;
+	*)                  m="$1" ;;
+esac
+echo "[ switchroot ] $m" > /dev/console 2>/dev/null || echo "[ switchroot ] $m"
+exit 0

@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+# NVIDIA power profile. On Gentoo nvpmodel can hang (seen on real hardware),
+# so it is started in the background with a 20 s limit and does not hold up boot.
+description="NVIDIA power model (switchroot profiles)"
+depend() {
+	after nv
+}
+start() {
+	ebegin "Applying nvpmodel (background, 20s limit)"
+	( timeout 20 /usr/sbin/nvpmodel -f /etc/nvpmodel.conf > /var/log/nvpmodel.log 2>&1
+	  echo "rc=$?" >> /var/log/nvpmodel.log ) &
+	eend 0
+}

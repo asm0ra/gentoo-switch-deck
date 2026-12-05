@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# zram swap as in Ubuntu switchroot (one zram0, ~3 GB); the NVIDIA script fails if zram is built into the kernel
+description="zram swap"
+depend() {
+	need localmount
+	after nv
+}
+start() {
+	ebegin "Setting up zram swap"
+	[ -e /sys/block/zram0 ] || modprobe zram num_devices=1 || { eend 1 "no zram"; return 1; }
+	if ! grep -q '^/dev/zram0 ' /proc/swaps; then
+		grep -q lz4 /sys/block/zram0/comp_algorithm 2>/dev/null && echo lz4 > /sys/block/zram0/comp_algorithm
+		echo 3G > /sys/block/zram0/disksize && mkswap /dev/zram0 >/dev/null && swapon -p 5 /dev/zram0
+	fi
+	eend $?
+}
+stop() {
+	ebegin "Removing zram swap"
+	swapoff /dev/zram0 2>/dev/null
+	eend 0
+}

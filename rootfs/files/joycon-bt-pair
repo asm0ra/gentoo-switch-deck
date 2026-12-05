@@ -1,0 +1,25 @@
+#!/bin/sh
+# One-off Joy-Con Bluetooth pairing: for N seconds looks for "Joy-Con" devices in pairing mode
+# (sync button on the rail held down), pairs, trusts and connects. Log: /tmp/jc-pair.log.
+# Run as root: joycon-bt-pair [seconds=240]
+T=${1:-240}; L=/tmp/jc-pair.log; END=$(( $(date +%s) + T ))
+: > $L
+bluetoothctl power on >>$L 2>&1
+bluetoothctl pairable on >>$L 2>&1
+done_list=""
+while [ "$(date +%s)" -lt "$END" ]; do
+	bluetoothctl --timeout 8 scan on >/dev/null 2>&1
+	bluetoothctl devices | grep -i "Joy-Con" | while read -r _ mac name; do
+		case " $(cat /tmp/jc-pair.done 2>/dev/null) " in *" $mac "*) continue ;; esac
+		echo "$(date +%T) found $name $mac" >>$L
+		bluetoothctl --agent NoInputNoOutput pair "$mac" >>$L 2>&1
+		bluetoothctl trust "$mac" >>$L 2>&1
+		bluetoothctl connect "$mac" >>$L 2>&1
+		if bluetoothctl info "$mac" | grep -q "Paired: yes"; then
+			echo "$(date +%T) PAIRED $name $mac" >>$L
+			echo "$mac" >> /tmp/jc-pair.done
+		fi
+	done
+done
+echo "$(date +%T) end" >>$L
+bluetoothctl devices Paired >>$L 2>&1

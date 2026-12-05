@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.switch.temperature",
+        "Name": "Temperature",
+        "Description": "CPU and GPU temperature of Tegra X1 (thermal zones)",
+        "Icon": "temperature-normal",
+        "Authors": [ { "Name": "gentoo-switch-deck contributors" } ],
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0",
+        "Category": "System Information"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPackageStructure": "Plasma/Applet"
+}

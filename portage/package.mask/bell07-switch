@@ -1,0 +1,13 @@
+# From the bell07 nintendo_switch profile: only what matters at runtime.
+# NVIDIA L4T 32.7 works only with Xorg 1.20
+>x11-base/xorg-drivers-21
+>x11-base/xorg-server-21
+# the new xf86-input-libinput does not work with the old Xorg
+>x11-drivers/xf86-input-libinput-1.4
+# libpulse 17 breaks dock/handheld audio switching in dock-hotplug
+>=media-libs/libpulse-17
+# do not take the 4.9 kernel headers from the overlay: the system is built against 6.18, otherwise new packages will not build
+sys-kernel/linux-headers::switch
+# udev/tmpfiles 257+ do not work on the 4.9 kernel (openat2 etc.): no module autoloading → no Wi-Fi, SDDM waits for a seat (verified on hardware)
+>=sys-apps/systemd-utils-257
+>=virtual/libudev-257

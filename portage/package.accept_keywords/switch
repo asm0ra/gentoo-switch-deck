@@ -1,0 +1,16 @@
+net-misc/moonlight ~arm64
+games-util/joycond ~arm64
+app-emulation/box64::switch-local ~arm64
+www-client/firefox-bin ~arm64
+x11-drivers/nvidia-l4t-bin ~arm64
+sys-libs/switch-l4t-configs::switch **
+games-util/joycond::switch **
+sys-apps/switchroot-bsp::switch-local ~arm64
+x11-drivers/xf86-input-joystick ~arm64
+app-accessibility/onboard::switch **
+games-action/prismlauncher ~arm64
+dev-cpp/tomlplusplus ~arm64
+games-util/gamemode ~arm64   # needed by prismlauncher at build time (headers); the mode itself is not used
+=games-util/mangohud-0.8.4 **   # performance overlay (as on Steam Deck); only amd64 in guru
+media-libs/imgui::guru **      # mangohud dependency
+media-libs/implot::guru **     # mangohud dependency

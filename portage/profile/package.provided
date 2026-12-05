@@ -1,0 +1,3 @@
+# v4l2-ctl is in media-libs/libv4l[utils] (Gentoo merged v4l-utils into libv4l); switch-l4t-configs[dock-handler] asks for the old name.
+# The libv4l2 itself is NVIDIA's anyway (nvidia-l4t-bin, ld.so.conf ahead of the system one), as in Ubuntu.
+media-tv/v4l-utils-1.32.0

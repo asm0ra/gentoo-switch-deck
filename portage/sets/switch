@@ -1,0 +1,53 @@
+# Switch set: Plasma X11, tablet, Steam via box64, Moonlight, Joy-Con.
+kde-plasma/plasma-meta
+kde-plasma/kwin-x11
+kde-apps/konsole
+kde-apps/dolphin
+kde-apps/ark
+kde-apps/gwenview
+kde-apps/okular
+kde-plasma/spectacle
+kde-apps/kcalc
+www-client/firefox-bin
+media-video/mpv
+net-misc/moonlight
+games-util/joycond::switch
+app-emulation/box64
+sys-apps/flatpak
+net-misc/openssh
+app-admin/doas
+sys-process/htop
+app-misc/fastfetch
+app-editors/nano
+x11-drivers/xf86-input-libinput
+x11-base/xorg-server
+sys-apps/mlocate
+x11-drivers/nvidia-l4t-bin
+media-video/ffmpeg-compat:6
+sys-libs/switch-l4t-configs
+sys-apps/switchroot-bsp
+net-misc/chrony
+app-accessibility/onboard::switch
+dev-python/pyatspi
+# the native ARM64 Steam client (steamrtarm64) takes these from the system: steamui.so/vgui2 needs GTK2, audio needs OpenAL, CEF needs krb5
+x11-libs/gtk+:2
+media-libs/openal
+x11-libs/libvdpau
+app-crypt/mit-krb5
+# steamwebhelper (CEF) requires libibus-1.0.so.5
+app-i18n/ibus
+# Steam: «lsof is required to run steam» (GetIPCConnectionDetails); kdialog for Switchdeck script messages
+sys-process/lsof
+kde-apps/kdialog
+# terminal utilities; nvtop does not support the Tegra GPU, use tegrastats
+# iw: Wi-Fi country (wifi-regdom service); without it there is no 5 GHz
+net-wireless/iw
+# Minecraft: Prism Launcher + Java 17 (1.20.x Forge); Prism can download newer Java itself
+games-action/prismlauncher
+dev-java/openjdk-bin:17
+# in-game performance overlay (FPS, CPU, RAM, clocks), the same as on Steam Deck
+games-util/mangohud
+# xinput: joycon-osk turns off "Joy-Con as mouse" (X joystick driver) during games
+x11-apps/xinput
+# firewall (rootfs-config.sh generates the rules; OpenRC iptables/ip6tables services)
+net-firewall/iptables

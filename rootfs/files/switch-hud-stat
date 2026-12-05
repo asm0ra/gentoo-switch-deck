@@ -1,0 +1,14 @@
+#!/bin/sh
+# Line for MangoHud (exec=): Tegra X1 GPU load/frequency and temperatures; MangoHud does not understand the Tegra GPU itself.
+# Example output: GPU 37% 768MHz | CPU 52°C GPU 49°C
+load=$(cat /sys/devices/gpu.0/load 2>/dev/null)              # 0..1000
+f=$(cat /sys/devices/gpu.0/devfreq/57000000.gpu/cur_freq 2>/dev/null)
+ct=""; gt=""
+for z in /sys/class/thermal/thermal_zone*; do
+	read -r t < "$z/type" 2>/dev/null || continue
+	case "$t" in
+	CPU-therm) read -r ct < "$z/temp" ;;
+	GPU-therm) read -r gt < "$z/temp" ;;
+	esac
+done
+printf 'GPU %s%% %sMHz | CPU %s°C GPU %s°C\n' "$(( ${load:-0} / 10 ))" "$(( ${f:-0} / 1000000 ))" "$(( ${ct:-0} / 1000 ))" "$(( ${gt:-0} / 1000 ))"

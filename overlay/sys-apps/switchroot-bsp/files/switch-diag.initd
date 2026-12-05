@@ -1,0 +1,22 @@
+#!/sbin/openrc-run
+# 60 s after boot, writes the system state to /var/log/switch-diag.txt (for debugging without a screen or network).
+description="Boot diagnostics dump"
+depend() { after *; }
+start() {
+	ebegin "Scheduling boot diagnostics"
+	( sleep 60
+	  {
+	  echo "=== $(date) uptime: $(cat /proc/uptime)"
+	  echo "=== rc-status"; rc-status -a
+	  echo "=== ip"; ip -br link; ip -br addr; ip route
+	  echo "=== nmcli dev"; nmcli -t -f DEVICE,TYPE,STATE,CONNECTION dev 2>&1
+	  echo "=== nmcli con (names/types/interfaces)"; nmcli -t -f NAME,TYPE,DEVICE,AUTOCONNECT con 2>&1
+	  echo "=== keyfile interface-name"; grep -h -E '^(id|interface-name|type)=' /etc/NetworkManager/system-connections/* 2>&1
+	  echo "=== ps"; ps -eo pid,stat,etime,args --sort=start_time | grep -vE '\[.*\]$' | tail -80
+	  echo "=== Xorg.0.log tail"; tail -40 /var/log/Xorg.0.log 2>&1
+	  echo "=== sddm.log tail"; tail -20 /var/log/sddm.log 2>&1
+	  echo "=== xorg-session.log"; tail -40 /home/*/.local/share/sddm/xorg-session.log 2>&1
+	  echo "=== dmesg tail"; dmesg | tail -150
+	  } > /var/log/switch-diag.txt 2>&1 ) &
+	eend 0
+}

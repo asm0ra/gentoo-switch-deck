@@ -1,0 +1,4 @@
+#!/bin/sh
+# Moonlight with the correct Joy-Con layout (see /etc/xdg/plasma-workspace/env/20-sdl-joycon.sh)
+. /etc/xdg/plasma-workspace/env/20-sdl-joycon.sh
+exec /usr/bin/moonlight "$@"
